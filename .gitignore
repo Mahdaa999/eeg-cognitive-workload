@@ -16,7 +16,8 @@ env/
 .env.*
 
 # Raw EEG data
-data/raw/
+data/raw/*
+!data/raw/README.md
 STEW Dataset/
 
 # Large feature matrices
@@ -41,3 +42,9 @@ largest_jumps_comparison.png
 # Experimental outputs in project root
 /*.csv
 /*.png
+
+# Research notes not intended for public release
+paper/
+
+# Temporary and local files
+*.log

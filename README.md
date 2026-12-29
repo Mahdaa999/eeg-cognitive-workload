@@ -1,177 +1,148 @@
 # EEG-Based Cognitive Workload Analysis
 
-An independent research project exploring EEG-based cognitive workload classification using signal processing, spectral feature extraction, and classical machine learning.
+An independent research project investigating EEG-based cognitive workload recognition using spectral feature extraction and classical machine learning.
 
-The project investigates the relationship between EEG spectral features and self-reported cognitive workload, with particular attention to inter-subject variability and the challenges of participant-level classification.
+The project emphasizes participant-wise evaluation and the limitations introduced by inter-subject variability.
 
-## Research Objectives
+## Research Questions
 
-This project explores two related questions:
-
-- Can spectral features extracted from EEG recordings help distinguish between different workload-related conditions?
-- How does classification performance change when evaluation accounts for participant-level separation?
-
-The broader motivation is to understand the potential and limitations of EEG-based cognitive state recognition for future human-centered and adaptive interactive systems.
+- To what extent do EEG spectral features distinguish workload-related conditions?
+- How does estimated performance change when participants are kept separate across training and test folds?
+- What limitations appear when predicting workload levels across different individuals?
 
 ## Dataset
 
-This project uses the **STEW (Simultaneous Task EEG Workload) dataset**.
-
-Dataset characteristics:
+This project uses the publicly available STEW (Simultaneous Task EEG Workload) dataset.
 
 - 48 participants
 - 14 EEG channels
-- Sampling frequency: 128 Hz
-- Two recording conditions: low workload (`lo`) and high workload (`hi`)
-- Self-reported workload ratings available for 45 participants
+- Sampling rate: 128 Hz
+- 45 participants with valid task workload ratings
+- Task workload ratings range from 4 to 9
 
-For the workload classification experiments, recordings from the high-workload condition (`hi`) were analyzed. Participants with ratings from 4 to 9 were grouped into:
+The primary workload classification experiment uses two participant-level groups:
 
-- **Moderate workload:** ratings 4–6
-- **High workload:** ratings 7–9
+- Moderate workload: ratings 4–6 (20 participants)
+- High workload: ratings 7–9 (25 participants)
 
-Raw EEG recordings are not included in this repository. Users must obtain the dataset from its original source and comply with the applicable data-use conditions.
+The raw dataset is not included in this repository.
 
-## Methodology
+To specify the dataset location, set the `STEW_DATA_DIR` environment variable to the directory containing the STEW Dataset folder's parent directory, or adjust the configuration in `config.py` as needed.
 
-### 1. EEG Signal Processing
+## Methods
 
-EEG recordings were segmented into non-overlapping 4-second windows. Different feature extraction approaches were investigated, including:
+The project includes:
 
-- Signal mean removal
-- Band-pass filtering in an alternative preprocessing pipeline
-- Welch power spectral density estimation
-- Spectral feature extraction
+- Spectral feature extraction using Welch's power spectral density (PSD).
+- Theta, alpha, and beta band features from 14 EEG channels.
+- Non-overlapping 4-second analysis windows.
+- Alternative feature extraction and filtering experiments.
+- Logistic Regression, RBF-SVM, and Random Forest classifiers.
+- Five-fold `GroupKFold` evaluation with participant-wise separation.
+- Participant-level aggregation of window predictions.
+- Exploratory feature statistics using Mann–Whitney U tests.
+- Participant-level permutation testing.
+- Exploratory Ridge regression.
 
-### 2. Feature Extraction
+The feature-level statistical tests were conducted without multiple-comparison correction and should be interpreted as exploratory.
 
-Frequency-domain features were extracted from three frequency bands:
+Some exploratory scripts retain local path assumptions and may require configuration adjustments before execution. The main classification pipeline uses the centralized configuration in `config.py`.
 
-- Theta: 4–8 Hz
-- Alpha: 8–13 Hz
-- Beta: 13–30 Hz
+## Selected Preliminary Results
 
-Three feature extraction variants were explored:
+The currently documented participant-level classification results using the original spectral feature set are:
 
-- Original spectral features
-- Alternative spectral estimation and feature aggregation (V2)
-- Features extracted after band-pass filtering
-
-These variants use different signal-processing configurations and are evaluated as separate experimental approaches.
-
-### 3. Machine Learning
-
-The following classical machine learning models were investigated:
-
-- Logistic Regression
-- Support Vector Machine (RBF kernel)
-- Random Forest
-
-### 4. Evaluation Strategy
-
-Participant-based evaluation was conducted using **5-fold GroupKFold cross-validation**, ensuring that recordings from the same participant were not split between training and test folds.
-
-For participant-level classification, window-level predictions were aggregated to obtain one prediction per participant.
-
-This evaluation design examines performance under participant-wise separation. It is a grouped five-fold evaluation and should not be interpreted as Leave-One-Subject-Out (LOSO) validation.
-
-### 5. Statistical and Exploratory Analyses
-
-Additional experiments include:
-
-- EEG feature comparisons
-- Feature-level statistical analysis
-- False Discovery Rate (FDR) correction for multiple comparisons
-- Participant-level permutation testing
-- Exploratory regression for predicting self-reported workload ratings
-
-## Preliminary Results
-
-All results below are preliminary and should be interpreted in the context of the corresponding experimental pipeline.
-
-### Participant-Level Workload Classification
-
-The following results were obtained using the original spectral feature set and 5-fold GroupKFold evaluation.
-
-| Model | Accuracy | Balanced Accuracy | F1-score |
+| Model | Accuracy | Balanced Accuracy | High-Class F1 |
 |---|---:|---:|---:|
 | Logistic Regression | 0.622 | 0.575 | 0.746 |
 | SVM (RBF) | 0.622 | 0.575 | 0.746 |
 | Random Forest | 0.578 | 0.550 | 0.678 |
 
-The results indicate limited and model-dependent classification performance at the participant level.
+These results are based on 45 participants. The reported F1-score represents the F1-score for the high-workload class, not macro-F1 or weighted-F1.
 
-### Alternative Feature Extraction Experiments
+The results should not be interpreted as evidence of robust generalization to unseen individuals. In particular, the models showed limited sensitivity to the moderate-workload class.
 
-Additional feature extraction approaches were investigated to examine how preprocessing and spectral estimation choices affect classification performance.
+A separate recording-condition classification experiment reported a Random Forest balanced accuracy of approximately 0.773 ± 0.027. This is a different task and must not be conflated with participant-level moderate-versus-high workload classification.
 
-The V2 and filtered feature sets produced different results from the original feature set. These experiments are exploratory and should not be interpreted as directly controlled comparisons because their feature extraction and modeling configurations differ.
+### Participant-Level Permutation Test
 
-### Recording Condition Classification
+A participant-level permutation test with 1,000 permutations was conducted using the Logistic Regression evaluation pipeline.
 
-A separate experiment investigated the classification of low- versus high-workload recording conditions (`lo` and `hi`) using grouped cross-validation.
+- Observed balanced accuracy: 0.575
+- Mean shuffled balanced accuracy: 0.4566
+- 95th percentile of shuffled scores: 0.555
+- Permutations with scores equal to or above the observed score: 34
+- Permutation p-value: 0.035
 
-The Random Forest model achieved a balanced accuracy of approximately 0.773 ± 0.027 in this experiment.
+The observed performance was higher than expected under the tested permutation null distribution. However, the modest balanced accuracy, limited participant sample, and class-specific prediction limitations warrant cautious interpretation.
 
-**This result concerns recording-condition classification and is not the participant-level Moderate-versus-High workload classification result reported above.**
+The Ridge regression experiments did not outperform the mean-prediction baseline. See [`research_log.md`](research_log.md) for the recorded regression experiment details.
 
-### Permutation Testing
+## Repository Contents
 
-An exploratory participant-level permutation test was conducted using 200 permutations.
+```text
+eeg-cognitive-workload/
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── config.py
+├── extract_features.py
+├── workload_models.py
+├── permutation_test.py
+├── experiments/
+│   ├── feature_extraction/
+│   ├── classification/
+│   ├── regression/
+│   └── statistical_analysis/
+├── diagnostics/
+│   ├── raw_data/
+│   ├── artifacts/
+│   └── features/
+├── results/
+│   ├── features/
+│   ├── classification/
+│   ├── regression/
+│   └── figures/
+├── data/
+│   └── raw/
+│       └── README.md
+└── - `research_log.md` — exploratory research notes.
+```
 
-- Observed balanced accuracy: approximately 0.58
-- Permutation-test p-value: approximately 0.144
+- `config.py` — dataset and output directory configuration.
+- `extract_features.py` — primary spectral feature extraction script.
+- `workload_models.py` — main classification pipeline.
+- `permutation_test.py` — participant-level permutation test.
+- `experiments/feature_extraction/` — alternative feature extraction experiments.
+- `experiments/classification/` — classification experiments.
+- `experiments/regression/` — exploratory regression experiments.
+- `experiments/statistical_analysis/` — feature comparison and statistical analysis.
+- `diagnostics/raw_data/` — raw EEG data inspection and auditing.
+- `diagnostics/artifacts/` — signal artifact and jump inspection.
+- `diagnostics/features/` — feature diagnostics.
+- `results/` — experiment outputs.
+- `paper/research_log.md` — exploratory research notes.
 
-The test did not provide statistically significant evidence of classification performance above chance at the conventional 0.05 significance level.
+## Environment
 
-### Exploratory Workload Regression
+The pinned dependencies are listed in [`requirements.txt`](requirements.txt).
 
-Ridge Regression was also investigated to predict continuous self-reported workload ratings from participant-level spectral features.
+The original environment used Python 3.13.9.
 
-The original feature set with alpha = 1000 achieved:
+Create and activate a virtual environment, then install dependencies:
 
-- MAE: 1.423
-- RMSE: 1.807
-- Spearman correlation: 0.006
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-The mean baseline achieved an MAE of approximately 1.246 and an RMSE of approximately 1.432.
+## Data and Reproducibility
 
-Ridge Regression did not outperform the mean baseline in these experiments. The results do not provide convincing evidence of reliable continuous workload prediction.
+Raw EEG recordings and large intermediate feature matrices are excluded from version control.
 
-## Interpretation and Limitations
+The repository contains scripts and selected results intended to document the analysis workflow. Some exploratory experiments may require additional path configuration before they can be reproduced.
 
-The experiments highlight several challenges in EEG-based cognitive workload recognition:
+## Scope and Limitations
 
-- Inter-subject variability can affect classification performance.
-- Results may differ depending on the feature extraction and preprocessing strategy.
-- Window-level and participant-level evaluation answer different research questions.
-- The current participant-level classification results are exploratory and do not establish robust generalization to unseen individuals.
-- The regression experiments did not demonstrate improvement over a simple mean baseline.
-- Further validation with larger datasets and additional subject-wise evaluation protocols is necessary.
-
-## Tools and Technologies
-
-- Python 3.13.9
-- NumPy
-- Pandas
-- SciPy
-- scikit-learn
-- Matplotlib
-
-## Project Status
-
-**Ongoing — Exploratory Research**
-
-The project includes EEG preprocessing, spectral feature extraction, machine learning classification, participant-level evaluation, and exploratory statistical analyses.
-
-Future work may investigate more robust participant-level evaluation, feature selection, alternative modeling approaches, and the integration of EEG-based cognitive state recognition into adaptive human–computer interaction systems.
-
-## Research Relevance
-
-Understanding cognitive workload from EEG signals may contribute to human-centered computing applications, including adaptive interfaces, affective computing, and cognitive-state-aware interaction.
-
-This project provides an exploratory investigation of the opportunities and methodological challenges involved in EEG-based workload recognition.
-
----
-
-*This repository documents an independent research project. All reported results are preliminary and are presented with their methodological limitations. The code and findings are intended for research and educational purposes.*
+This is an exploratory research project. The reported results are preliminary and should not be interpreted as clinical findings or evidence of reliable workload recognition across unseen participants.

@@ -102,7 +102,7 @@ models = {
         RandomForestClassifier(
             n_estimators=200,
             random_state=42,
-            n_jobs=-1
+            n_jobs=1
         )
     )
 }
@@ -147,7 +147,7 @@ for name, model in models.items():
         "participants": len(participant_results),
         "accuracy": accuracy,
         "balanced_accuracy": balanced,
-        "f1": f1
+        "high_class_f1": f1
     })
 
     print("Participant-level accuracy:", round(accuracy, 3))
